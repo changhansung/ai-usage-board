@@ -203,7 +203,7 @@
 
   function renderMetric(m) {
     if (m.type === "percent") {
-      const sub = countdown(m.resetsAt);
+      const sub = [m.note, countdown(m.resetsAt)].filter(Boolean).join(" · ");
       const title = m.resetsAt ? `Resets at ${new Date(m.resetsAt).toLocaleString()}` : "";
       return meterMetric(m.label, m.used, `${m.used.toFixed(0)}%`, sub, title);
     }

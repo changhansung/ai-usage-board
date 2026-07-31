@@ -13,8 +13,9 @@
 import * as claude from "./claude.js";
 import * as codex from "./codex.js";
 import * as grok from "./grok.js";
+import * as kiro from "./kiro.js";
 
-export const providers = [claude, codex, grok];
+export const providers = [claude, codex, grok, kiro];
 
 export async function fetchAll() {
   const results = await Promise.all(

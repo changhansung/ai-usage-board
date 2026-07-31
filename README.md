@@ -39,6 +39,7 @@ node server.js
 | **Claude** | `~/.claude/.credentials.json` (Claude Code CLI login) | Session %, Weekly %, per-model weekly %, extra usage $ , plan |
 | **Codex** | `~/.codex/auth.json` (Codex CLI login) | Session %, Weekly %, model-specific limits, credits, rate-limit resets, plan |
 | **Grok** | `~/.grok/auth.json` (Grok CLI login) | Weekly shared-pool %, pay-as-you-go cap, plan |
+| **Kiro** | `~/.local/share/kiro-cli/data.sqlite3` (Kiro CLI / Amazon Q login) | Monthly credits, bonus/gift credits (promo codes), overages, plan |
 
 If a card says the token expired, just run `claude` or `codex` once — the CLI refreshes
 its own credential file and the dashboard picks it up on the next refresh.
@@ -59,6 +60,7 @@ all when it can't persist (read-only mount), rather than risk your CLI login.
 | `CLAUDE_HOME` | `~/.claude` | Claude Code config dir |
 | `CODEX_HOME` | `~/.codex` | Codex config dir |
 | `GROK_HOME` | `~/.grok` | Grok config dir |
+| `KIRO_CLI_HOME` | `~/.local/share/kiro-cli` | Kiro CLI data dir (needs Node 22.5+ for `node:sqlite`) |
 | `CACHE_MS` | `300000` | Usage cache TTL (providers rate-limit aggressively — don't lower this much) |
 
 ## API
