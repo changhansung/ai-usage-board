@@ -8,11 +8,13 @@
 //   { label, type: "percent", used, resetsAt?, windowMs? }   // 0–100 meter
 //   { label, type: "dollars", used, limit? }                  // spend meter/value
 //   { label, type: "count",   value, unit, note? }            // plain value
+//   { label, type: "text",    value }                          // plain text
 
 import * as claude from "./claude.js";
 import * as codex from "./codex.js";
+import * as grok from "./grok.js";
 
-export const providers = [claude, codex];
+export const providers = [claude, codex, grok];
 
 export async function fetchAll() {
   const results = await Promise.all(

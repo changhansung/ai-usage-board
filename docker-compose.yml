@@ -9,4 +9,9 @@ services:
     volumes:
       - ${HOME}/.claude:/data/claude:ro
       - ${HOME}/.codex:/data/codex:ro
+      # Read-write on purpose: Grok access tokens expire within hours, so the board
+      # refreshes them the same way the Grok CLI does and must persist the rotated
+      # tokens back to auth.json (dropping them would break `grok` logins).
+      # Change to :ro if you prefer — the card will then ask you to run `grok` when stale.
+      - ${HOME}/.grok:/data/grok
     restart: unless-stopped

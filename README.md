@@ -38,12 +38,17 @@ node server.js
 |---|---|---|
 | **Claude** | `~/.claude/.credentials.json` (Claude Code CLI login) | Session %, Weekly %, per-model weekly %, extra usage $ , plan |
 | **Codex** | `~/.codex/auth.json` (Codex CLI login) | Session %, Weekly %, model-specific limits, credits, rate-limit resets, plan |
+| **Grok** | `~/.grok/auth.json` (Grok CLI login) | Weekly shared-pool %, pay-as-you-go cap, plan |
 
 If a card says the token expired, just run `claude` or `codex` once — the CLI refreshes
 its own credential file and the dashboard picks it up on the next refresh.
 
-**Why no token refresh?** Deliberate. Both vendors rotate refresh tokens; if this tool
-refreshed them, it could invalidate your CLI's login. Reading only is safe.
+**Token refresh policy.** Claude/Codex: never refreshed (deliberate — those vendors
+rotate refresh tokens, and refreshing behind the CLI's back could invalidate its login;
+their tokens also stay fresh as long as you use the CLI). Grok is the exception: its
+access tokens expire within hours, so the board refreshes them exactly like the Grok CLI
+does and writes the rotated tokens back to `auth.json` — and it refuses to refresh at
+all when it can't persist (read-only mount), rather than risk your CLI login.
 
 ## Configuration
 
@@ -53,6 +58,7 @@ refreshed them, it could invalidate your CLI's login. Reading only is safe.
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Bind address |
 | `CLAUDE_HOME` | `~/.claude` | Claude Code config dir |
 | `CODEX_HOME` | `~/.codex` | Codex config dir |
+| `GROK_HOME` | `~/.grok` | Grok config dir |
 | `CACHE_MS` | `300000` | Usage cache TTL (providers rate-limit aggressively — don't lower this much) |
 
 ## API
