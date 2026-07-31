@@ -1,0 +1,12 @@
+services:
+  ai-usage-board:
+    build: .
+    container_name: ai-usage-board
+    # Bind to loopback only — the dashboard exposes your usage data (not tokens),
+    # but there is no auth, so keep it off the LAN unless you add one.
+    ports:
+      - "127.0.0.1:5089:5089"
+    volumes:
+      - ${HOME}/.claude:/data/claude:ro
+      - ${HOME}/.codex:/data/codex:ro
+    restart: unless-stopped

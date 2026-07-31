@@ -1,0 +1,14 @@
+{
+  "name": "ai-usage-board",
+  "version": "0.1.0",
+  "description": "Local web dashboard for your AI coding subscription usage (Claude, Codex). Zero dependencies, Docker-ready.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

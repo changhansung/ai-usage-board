@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Usage Board</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink-primary: #0b0b0b;
+    --ink-secondary: #52514e;
+    --ink-muted: #898781;
+    --track: #e1e0d9;
+    --border: rgba(11, 11, 11, 0.10);
+    --fill: #2a78d6;
+    --status-warning: #b97e00;
+    --status-critical: #d03b3b;
+    --fill-warning: #fab219;
+    --fill-critical: #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink-primary: #ffffff;
+      --ink-secondary: #c3c2b7;
+      --ink-muted: #898781;
+      --track: #2c2c2a;
+      --border: rgba(255, 255, 255, 0.10);
+      --fill: #3987e5;
+      --status-warning: #fab219;
+      --status-critical: #e66767;
+      --fill-warning: #fab219;
+      --fill-critical: #d03b3b;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink-primary: #ffffff;
+    --ink-secondary: #c3c2b7;
+    --ink-muted: #898781;
+    --track: #2c2c2a;
+    --border: rgba(255, 255, 255, 0.10);
+    --fill: #3987e5;
+    --status-warning: #fab219;
+    --status-critical: #e66767;
+    --fill-warning: #fab219;
+    --fill-critical: #d03b3b;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink-primary);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh;
+    padding: 32px 20px 48px;
+  }
+  main { max-width: 960px; margin: 0 auto; }
+
+  header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+  h1 { font-size: 20px; font-weight: 650; }
+  .meta { color: var(--ink-muted); font-size: 13px; }
+  .spacer { flex: 1; }
+  button {
+    font: inherit; font-size: 13px;
+    color: var(--ink-secondary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 12px;
+    cursor: pointer;
+  }
+  button:hover { color: var(--ink-primary); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 20px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px 14px;
+  }
+  .card-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+  .card-head h2 { font-size: 15px; font-weight: 650; }
+  .plan { color: var(--ink-muted); font-size: 12.5px; }
+
+  .metric { padding: 7px 0; }
+  .metric-row { display: flex; align-items: baseline; gap: 8px; }
+  .metric-label { color: var(--ink-secondary); font-size: 13px; flex: 1; min-width: 0; }
+  .metric-value { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .metric-status { font-size: 12px; font-weight: 600; }
+  .metric-status.warning { color: var(--status-warning); }
+  .metric-status.critical { color: var(--status-critical); }
+  .metric-sub { color: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  .meter {
+    height: 8px;
+    background: var(--track);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--fill);
+    min-width: 2px;
+    transition: width .3s ease;
+  }
+  .meter-fill.warning { background: var(--fill-warning); }
+  .meter-fill.critical { background: var(--fill-critical); }
+
+  .notice { color: var(--ink-secondary); font-size: 13px; padding: 4px 0 8px; }
+  .notice code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--track);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  footer { margin-top: 28px; color: var(--ink-muted); font-size: 12px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AI Usage Board</h1>
+    <span class="meta" id="fetched-at"></span>
+    <span class="spacer"></span>
+    <button id="refresh" type="button">Refresh</button>
+    <button id="theme" type="button" aria-label="Toggle theme">Theme</button>
+  </header>
+  <div class="grid" id="grid"><p class="notice">Loading…</p></div>
+  <footer>
+    Auto-refreshes every 5 minutes. Provider logic ported from
+    <a href="https://github.com/robinebers/openusage" rel="noopener">OpenUsage</a> (MIT, © Robin Ebers) —
+    this project is an independent fork-port, not affiliated with or endorsed by OpenUsage.
+  </footer>
+</main>
+<script>
+  const grid = document.getElementById("grid");
+  const fetchedAt = document.getElementById("fetched-at");
+
+  const hashTheme = location.hash === "#dark" ? "dark" : location.hash === "#light" ? "light" : null;
+  const saved = hashTheme ?? localStorage.getItem("theme");
+  if (saved) document.documentElement.dataset.theme = saved;
+  document.getElementById("theme").addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("theme", next);
+  });
+
+  function countdown(iso) {
+    if (!iso) return null;
+    const ms = new Date(iso).getTime() - Date.now();
+    if (Number.isNaN(ms)) return null;
+    if (ms <= 0) return "resets soon";
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    if (h >= 48) return `resets in ${Math.floor(h / 24)}d ${h % 24}h`;
+    if (h > 0) return `resets in ${h}h ${m}m`;
+    return `resets in ${m}m`;
+  }
+
+  function statusFor(pct) {
+    if (pct >= 90) return { cls: "critical", word: "near limit" };
+    if (pct >= 70) return { cls: "warning", word: "high" };
+    return { cls: "", word: "" };
+  }
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function meterMetric(label, pct, valueText, subText, titleText) {
+    const wrap = el("div", "metric");
+    if (titleText) wrap.title = titleText;
+    const row = el("div", "metric-row");
+    row.append(el("span", "metric-label", label));
+    const st = statusFor(pct);
+    if (st.word) row.append(el("span", `metric-status ${st.cls}`, st.word));
+    row.append(el("span", "metric-value", valueText));
+    wrap.append(row);
+    const meter = el("div", "meter");
+    const fill = el("div", `meter-fill ${st.cls}`);
+    fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    meter.append(fill);
+    wrap.append(meter);
+    if (subText) wrap.append(el("div", "metric-sub", subText));
+    return wrap;
+  }
+
+  function renderMetric(m) {
+    if (m.type === "percent") {
+      const sub = countdown(m.resetsAt);
+      const title = m.resetsAt ? `Resets at ${new Date(m.resetsAt).toLocaleString()}` : "";
+      return meterMetric(m.label, m.used, `${m.used.toFixed(0)}%`, sub, title);
+    }
+    if (m.type === "dollars") {
+      if (m.limit) {
+        const pct = (m.used / m.limit) * 100;
+        return meterMetric(m.label, pct, `$${m.used.toFixed(2)} / $${m.limit.toFixed(2)}`);
+      }
+      const wrap = el("div", "metric");
+      const row = el("div", "metric-row");
+      row.append(el("span", "metric-label", m.label));
+      row.append(el("span", "metric-value", `$${m.used.toFixed(2)}`));
+      wrap.append(row);
+      return wrap;
+    }
+    const wrap = el("div", "metric");
+    const row = el("div", "metric-row");
+    row.append(el("span", "metric-label", m.label));
+    row.append(el("span", "metric-value", `${m.value} ${m.unit ?? ""}`.trim()));
+    wrap.append(row);
+    if (m.note) wrap.append(el("div", "metric-sub", m.note));
+    return wrap;
+  }
+
+  function renderProvider(p) {
+    const card = el("div", "card");
+    const head = el("div", "card-head");
+    head.append(el("h2", null, p.name));
+    if (p.plan) head.append(el("span", "plan", p.plan));
+    card.append(head);
+
+    if (p.status === "no-credentials") {
+      const n = el("p", "notice");
+      n.append("Not logged in. ");
+      n.append(document.createTextNode(p.hint ?? ""));
+      card.append(n);
+    } else if (p.status === "error") {
+      card.append(el("p", "notice", p.error ?? "Unknown error."));
+    } else if (!p.metrics.length) {
+      card.append(el("p", "notice", "No usage data reported."));
+    } else {
+      for (const m of p.metrics) card.append(renderMetric(m));
+    }
+    return card;
+  }
+
+  async function load(force) {
+    try {
+      const res = await fetch(`/api/usage${force ? "?force=1" : ""}`);
+      const data = await res.json();
+      grid.replaceChildren(...data.providers.map(renderProvider));
+      fetchedAt.textContent = `updated ${new Date(data.fetchedAt).toLocaleTimeString()}`;
+    } catch {
+      grid.replaceChildren(el("p", "notice", "Could not reach the server."));
+    }
+  }
+
+  document.getElementById("refresh").addEventListener("click", () => load(true));
+  load();
+  setInterval(() => load(false), 5 * 60 * 1000);
+  setInterval(() => {
+    // keep reset countdowns fresh without refetching
+    if (!grid.querySelector(".metric")) return;
+    load(false);
+  }, 60 * 1000);
+</script>
+</body>
+</html>
